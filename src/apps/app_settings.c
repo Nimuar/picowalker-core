@@ -237,10 +237,13 @@ void pw_settings_handle_input(pw_state_t *s, const screen_flags_t *sf, pw_button
                 case PW_BUTTON_M: {
                     if (s->settings.main_cursor == 0) {
                         s->settings.current_substate = SETTINGS_SOUND;
-                        s->settings.sub_cursor =
+                        uint8_t saved_volume =
                             (health_data_cache.settings & SETTINGS_SOUND_MASK) >> SETTINGS_SOUND_OFFSET;
-                        s->settings.last_sub_cursor =
-                            (health_data_cache.settings & SETTINGS_SOUND_MASK) >> SETTINGS_SOUND_OFFSET;
+                        if (saved_volume > VOLUME_FULL) {
+                            saved_volume = VOLUME_FULL;
+                        }
+                        s->settings.sub_cursor = saved_volume;
+                        s->settings.last_sub_cursor = saved_volume;
                     } else if (s->settings.main_cursor == 1) {
                         s->settings.current_substate = SETTINGS_SHADE;
                         s->settings.sub_cursor =

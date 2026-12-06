@@ -87,6 +87,8 @@ void pw_inventory_handle_input(pw_state_t *s, const screen_flags_t *sf, pw_butto
         case PW_BUTTON_M: {
             if (s->inventory.current_substate == SUBSCREEN_FOUND && gbrief.peer_play_items != 0) {
                 s->inventory.current_substate = SUBSCREEN_PRESENTS;
+                s->inventory.current_cursor = 0;
+                PW_SET_REQUEST(s->requests, PW_REQUEST_REDRAW);
             } else {
                 s->inventory.current_substate = SUBSTATE_GO_TO_SPLASH;
             }
@@ -235,7 +237,7 @@ static void draw_name(pw_state_t *s, const screen_flags_t *sf) {
     uint8_t *buf = eeprom_buf;
     pw_img_t sprite;
 
-    if (s->inventory.current_cursor == PI_EMPTY_SLOT) return;
+    if (s->inventory.current_substate == SUBSCREEN_FOUND && s->inventory.current_cursor == PI_EMPTY_SLOT) return;
 
     bool is_pokemon = s->inventory.current_substate == SUBSCREEN_FOUND && s->inventory.current_cursor < PI_EMPTY_SLOT;
 
@@ -253,7 +255,10 @@ static void draw_name(pw_state_t *s, const screen_flags_t *sf) {
             .lookup_table = {.addr = -1, .use_alt = false}};
     } else {
         // we're looking at an item
-        uint8_t item_idx = pw_item_id_to_item_index(gdetailed.entries[s->inventory.current_cursor]);
+        uint16_t item_id = (s->inventory.current_substate == SUBSCREEN_PRESENTS)
+                               ? gdetailed.gifted_items[s->inventory.current_cursor]
+                               : gdetailed.entries[s->inventory.current_cursor];
+        uint8_t item_idx = pw_item_id_to_item_index(item_id);
         pw_item_index_to_name(item_idx, buf);
         sprite = (pw_img_t){.width = 96,
             .height = 16,
@@ -390,13 +395,13 @@ static void pw_inventory_update_screen2(pw_state_t *s, const screen_flags_t *sf)
     uint8_t x0 = 16, y0 = 24;
 
     if (cy == 16) {
-        pw_screen_clear_area(x0, y0 - 8, cx, 8);
-        pw_screen_clear_area(cx + 8, y0 - 8, 40 - (cx + 8), 8);
+        pw_screen_clear_area(x0, y0 - 8, cx - x0, 8);
+        pw_screen_clear_area(cx + 8, y0 - 8, (x0 + 40) - (cx + 8), 8);
         pw_screen_clear_area(x0, y0 - 8 + 16, 40, 8);
     } else if (cy == 32) {
         pw_screen_clear_area(x0, y0 - 8, 40, 8);
-        pw_screen_clear_area(x0, y0 - 8 + 16, cx, 8);
-        pw_screen_clear_area(cx + 8, y0 - 8 + 16, 40 - (cx + 8), 8);
+        pw_screen_clear_area(x0, y0 - 8 + 16, cx - x0, 8);
+        pw_screen_clear_area(cx + 8, y0 - 8 + 16, (x0 + 40) - (cx + 8), 8);
     }
 
     // don't draw this if we don't have presents

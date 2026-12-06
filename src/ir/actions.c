@@ -199,6 +199,9 @@ ir_err_t pw_action_slave_perform_request(app_comms_t *comms, pw_packet_t *packet
         case CMD_EEPROM_READ_REQ: {
             uint16_t addr = packet->payload[0] << 8 | packet->payload[1];
             size_t len = packet->payload[2];
+            if (len > sizeof(packet->payload)) {
+                return IR_ERR_BAD_DATA;
+            }
 
             packet->cmd = CMD_EEPROM_READ_RSP;
             packet->extra = EXTRA_BYTE_FROM_WALKER;
@@ -220,7 +223,7 @@ ir_err_t pw_action_slave_perform_request(app_comms_t *comms, pw_packet_t *packet
         }
         case CMD_CONNECT_COMPLETE: {
             packet->cmd = CMD_CONNECT_COMPLETE_ACK;
-            packet->cmd = EXTRA_BYTE_FROM_WALKER;
+            packet->extra = EXTRA_BYTE_FROM_WALKER;
             pw_time_delay_ms(ACTION_DELAY_MS);
 
             err = pw_ir_send_packet(packet, 8, &n_rw);
@@ -731,6 +734,12 @@ ir_err_t pw_ir_eeprom_do_write(pw_packet_t *packet, size_t len) {
         if (e != 0) return IR_ERR_BAD_DATA;
         data = decompression_buf;
     } else {
+        if (len < 8u) {
+            return IR_ERR_SIZE_MISMATCH;
+        }
+        if (len < (size_t)(8u + wlen)) {
+            wlen = (uint8_t)(len - 8u);
+        }
         data = packet->payload;
     }
 

@@ -143,7 +143,7 @@ void pw_settings_init_display(pw_state_t *s, const screen_flags_t *sf) {
             pw_img_t shade_bars = {.width = 8,
                 .height = 16,
                 .data = eeprom_buf,
-                .size = PW_EEPROM_ADDR_IMG_CONTRAST_DEMONSTRATOR,
+                .size = PW_EEPROM_SIZE_IMG_CONTRAST_DEMONSTRATOR,
                 .is_flipped = false,
                 .lookup_table = {.addr = PW_EEPROM_ADDR_IMG_CONTRAST_DEMONSTRATOR, .use_alt = true}};
             pw_eeprom_read(
@@ -246,10 +246,13 @@ void pw_settings_handle_input(pw_state_t *s, const screen_flags_t *sf, pw_button
                         s->settings.last_sub_cursor = saved_volume;
                     } else if (s->settings.main_cursor == 1) {
                         s->settings.current_substate = SETTINGS_SHADE;
-                        s->settings.sub_cursor =
+                        uint8_t saved_shade =
                             (health_data_cache.settings & SETTINGS_SHADE_MASK) >> SETTINGS_SHADE_OFFSET;
-                        s->settings.last_sub_cursor =
-                            (health_data_cache.settings & SETTINGS_SHADE_MASK) >> SETTINGS_SHADE_OFFSET;
+                        if (saved_shade >= N_SHADE_OPTIONS) {
+                            saved_shade = N_SHADE_OPTIONS - 1;
+                        }
+                        s->settings.sub_cursor = saved_shade;
+                        s->settings.last_sub_cursor = saved_shade;
                     } else if (s->settings.main_cursor == 2) {
                         s->settings.current_substate = SETTINGS_GO_TO_PICOWALKER;
                         pw_audio_play_sound(SOUND_NAVIGATE_MENU);
